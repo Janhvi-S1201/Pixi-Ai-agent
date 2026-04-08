@@ -1,0 +1,30 @@
+{"timestamp": "2026-03-16T14:49", "source": "text", "query": "source /users/janhvi/pixi/pixi_env/bin/activate", "emotion": "neutral", "intensity": "low", "mood_score": 0, "mood_bucket": "steady", "note": ""}
+{"timestamp": "2026-03-16T15:21", "source": "web", "query": "therapy tools", "emotion": "neutral", "intensity": "low", "mood_score": 0, "mood_bucket": "steady", "note": ""}
+{"timestamp": "2026-03-16T15:52", "source": "web", "query": "therapy tools", "emotion": "neutral", "intensity": "low", "mood_score": 0, "mood_bucket": "steady", "note": ""}
+{"timestamp": "2026-03-16T15:52", "source": "web", "query": "memory", "emotion": "neutral", "intensity": "low", "mood_score": 0, "mood_bucket": "steady", "note": ""}
+{"timestamp": "2026-03-16T15:53", "source": "web", "query": "mood analytics", "emotion": "neutral", "intensity": "low", "mood_score": 0, "mood_bucket": "steady", "note": ""}
+{"timestamp": "2026-03-16T15:53", "source": "web", "query": "i cant hear your voice", "emotion": "neutral", "intensity": "low", "mood_score": 0, "mood_bucket": "steady", "note": ""}
+{"timestamp": "2026-03-16T15:54", "source": "web", "query": "stop", "emotion": "neutral", "intensity": "low", "mood_score": 0, "mood_bucket": "steady", "note": ""}
+{"timestamp": "2026-03-16T15:54", "source": "web", "query": "memory", "emotion": "neutral", "intensity": "low", "mood_score": 0, "mood_bucket": "steady", "note": ""}
+{"timestamp": "2026-03-16T16:00", "source": "web", "query": "Hi pixie I'm feeling very down right now what should I do", "emotion": "sad", "intensity": "medium", "mood_score": -3, "mood_bucket": "low", "note": ""}
+{"timestamp": "2026-03-16T16:00", "source": "web", "query": "Hi pixie I'm feeling very down right now what should I do", "emotion": "sad", "intensity": "medium", "mood_score": -3, "mood_bucket": "low", "note": ""}
+{"timestamp": "2026-03-16T17:04", "source": "web", "query": "I don't feel motivated enough to do my work but i have a lot of work to do", "emotion": "neutral", "intensity": "low", "mood_score": 0, "mood_bucket": "steady", "note": ""}
+{"timestamp": "2026-03-16T17:06", "source": "web", "query": "stop", "emotion": "neutral", "intensity": "low", "mood_score": 0, "mood_bucket": "steady", "note": ""}
+{"timestamp": "2026-03-16T17:07", "source": "web", "query": "breathe", "emotion": "neutral", "intensity": "low", "mood_score": 0, "mood_bucket": "steady", "note": ""}
+{"timestamp": "2026-03-16T17:07", "source": "web", "query": "open google", "emotion": "neutral", "intensity": "low", "mood_score": 0, "mood_bucket": "steady", "note": ""}
+{"timestamp": "2026-03-16T17:09", "source": "voice", "query": "can you help me", "emotion": "neutral", "intensity": "low", "mood_score": 0, "mood_bucket": "steady", "note": ""}
+{"timestamp": "2026-03-16T17:10", "source": "voice", "query": "help me bre", "emotion": "neutral", "intensity": "low", "mood_score": 0, "mood_bucket": "steady", "note": ""}
+{"timestamp": "2026-03-16T17:11", "source": "text", "query": "help me breathe", "emotion": "neutral", "intensity": "low", "mood_score": 0, "mood_bucket": "steady", "note": ""}
+{"timestamp": "2026-03-16T23:44", "source": "web", "query": "therapy tools", "emotion": "neutral", "intensity": "low", "mood_score": 0, "mood_bucket": "steady", "note": ""}
+{"timestamp": "2026-03-17T15:21", "source": "web", "query": "I dont feel motivated enough to complete my pending work", "emotion": "neutral", "intensity": "low", "mood_score": 0, "mood_bucket": "steady", "note": ""}
+{"timestamp": "2026-03-17T15:22", "source": "web", "query": "I feel anxious", "emotion": "anxiety", "intensity": "low", "mood_score": -2, "mood_bucket": "low", "note": ""}
+{"timestamp": "2026-03-17T15:25", "source": "text", "query": "i feel anxious", "emotion": "anxiety", "intensity": "low", "mood_score": -2, "mood_bucket": "low", "note": ""}
+{"timestamp": "2026-03-17T15:27", "source": "web", "query": "i feel anxious", "emotion": "anxiety", "intensity": "low", "mood_score": -2, "mood_bucket": "low", "note": ""}
+{"timestamp": "2026-03-17T15:39", "source": "web", "query": "mood analytics", "emotion": "neutral", "intensity": "low", "mood_score": 0, "mood_bucket": "steady", "note": ""}
+{"timestamp": "2026-03-17T15:39", "source": "web", "query": "therapy tools", "emotion": "neutral", "intensity": "low", "mood_score": 0, "mood_bucket": "steady", "note": ""}
+{"timestamp": "2026-03-17T15:39", "source": "web", "query": "i feel anxious", "emotion": "anxiety", "intensity": "low", "mood_score": -2, "mood_bucket": "low", "note": ""}
+{"timestamp": "2026-03-17T15:39", "source": "web", "query": "therapy tools", "emotion": "neutral", "intensity": "low", "mood_score": 0, "mood_bucket": "steady", "note": ""}
+{"timestamp": "2026-04-06T23:47", "source": "web", "query": "\u092e\u0942\u0921 \u091a\u0947\u0915 7", "emotion": "neutral", "intensity": "low", "mood_score": 0, "mood_bucket": "steady", "note": ""}
+{"timestamp": "2026-04-07T00:12", "source": "web", "query": "\u092e\u0942\u0921 \u091a\u0947\u0915", "emotion": "neutral", "intensity": "low", "mood_score": 0, "mood_bucket": "steady", "note": ""}
+{"timestamp": "2026-04-07T00:13", "source": "web", "query": "i feeling anxious", "emotion": "anxiety", "intensity": "low", "mood_score": -2, "mood_bucket": "low", "note": ""}
+{"timestamp": "2026-04-07T00:53", "source": "web", "query": "I'm not okay .I feel very empty", "emotion": "sad", "intensity": "medium", "mood_score": -3, "mood_bucket": "low", "note": ""}

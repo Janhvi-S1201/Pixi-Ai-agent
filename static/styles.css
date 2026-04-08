@@ -1,0 +1,405 @@
+:root {
+  color-scheme: dark;
+  --bg-primary: #050a14;
+  --panel-bg: rgba(18, 25, 43, 0.45);
+  --panel-border: rgba(255, 255, 255, 0.08);
+  --text: #eef4ff;
+  --text-muted: #8a9bb3;
+  --accent-cyan: #3b82f6;
+  --accent-cyan-glow: #60a5fa;
+  --shadow-strong: 0 32px 120px rgba(0, 0, 0, 0.5);
+  --transition-smooth: all 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Outfit', sans-serif;
+  background-color: var(--bg-primary);
+  color: var(--text);
+  overflow: hidden; /* Hide scrollbars, full app-like experience */
+  height: 100vh;
+  width: 100vw;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* 3D Container */
+#three-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Massive Glowing Planetary Halo */
+.planet-glow {
+  position: fixed;
+  bottom: -40vh;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 160vw;
+  height: 50vh;
+  border-radius: 50%;
+  box-shadow: 0 -30px 140px 60px rgba(59, 130, 246, 0.35);
+  border-top: 2px solid rgba(147, 197, 253, 0.8);
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(37, 99, 235, 0.1) 0%, transparent 60%);
+}
+
+/* Top Navigation Pills */
+.app-header {
+  position: fixed;
+  top: 24px;
+  left: 24px;
+  right: 24px;
+  display: flex;
+  justify-content: space-between;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.header-pill {
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid var(--panel-border);
+  backdrop-filter: blur(12px);
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-muted);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+}
+
+/* Glassmorphic Shell Container */
+.auth-shell, .app-shell {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  z-index: 5;
+  padding: 20px;
+}
+
+.glass-card {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 28px;
+  backdrop-filter: blur(28px);
+  box-shadow: var(--shadow-strong);
+  position: relative;
+  overflow: hidden;
+}
+
+.main-interface {
+  width: 100%;
+  max-width: 380px; /* Slimmer, phone-like proportions matching the input image */
+  height: 540px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Tilt effect just for fun, minimal */
+.tilt-interface {
+  transition: transform 0.2s ease;
+}
+
+/* Auth Specifics */
+.auth-copy {
+  padding: 40px 30px 20px;
+  text-align: center;
+}
+.auth-copy h1 {
+  font-weight: 500;
+  font-size: 2rem;
+  background: linear-gradient(135deg, #fff, #93c5fd);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.auth-form {
+  padding: 0 30px 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  flex-grow: 1;
+}
+
+.form-grid input {
+  width: 100%;
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--panel-border);
+  color: var(--text);
+  padding: 16px;
+  border-radius: 12px;
+  font-size: 0.95rem;
+  outline: none;
+  font-family: 'Outfit', sans-serif;
+  transition: var(--transition-smooth);
+}
+
+.form-grid input:focus {
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+}
+
+.primary-button {
+  background: white;
+  color: #050a14;
+  border: none;
+  padding: 16px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+  margin-top: auto;
+}
+
+.primary-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(255, 255, 255, 0.2);
+}
+
+.auth-statuses {
+  text-align: center;
+  font-size: 0.8rem;
+}
+.auth-meta { color: var(--text-muted); }
+.auth-error { color: #f87171; margin-top: 8px;}
+
+/* Main App Interface */
+.close-btn {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 32px;
+  height: 32px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--panel-border);
+  border-radius: 50%;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 1.2rem;
+  cursor: pointer;
+  z-index: 10;
+  transition: var(--transition-smooth);
+}
+.close-btn:hover { background: rgba(255, 255, 255, 0.2); }
+
+.chat-header {
+  padding: 40px 30px 20px;
+  font-size: 1.4rem;
+  line-height: 1.3;
+  color: var(--text-muted);
+}
+.highlight-text {
+  color: #fff;
+  font-weight: 500;
+}
+
+.chat-viewport {
+  flex-grow: 1;
+  overflow-y: auto;
+  padding: 0 30px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  z-index: 2;
+  /* Scrollbar hiding styling */
+  scrollbar-width: none; 
+}
+.chat-viewport::-webkit-scrollbar { display: none; }
+
+.chat-log {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.message-role {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.message-bubble {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 12px 16px;
+  border-radius: 16px;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: #fff;
+}
+.message-user .message-bubble {
+  background: rgba(59, 130, 246, 0.2);
+  border-color: rgba(59, 130, 246, 0.4);
+}
+
+/* Beautiful Animated Audio Waveform mimicking Image 1 */
+.waveform-container {
+  position: absolute;
+  bottom: 120px;
+  left: 0;
+  width: 100%;
+  height: 100px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  pointer-events: none;
+}
+
+.wave {
+  position: absolute;
+  width: 100%;
+  height: 2px;
+  background: transparent;
+}
+
+.waveform-container::before {
+  content: '';
+  position: absolute;
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.8), transparent);
+  box-shadow: 0 0 10px 2px rgba(100, 200, 255, 0.8);
+}
+
+/* Simulate wavy paths via SVGs embedded in CSS or just complex box-shadows. 
+   Using standard CSS border radiuses to create sine waves is tricky. 
+   We will use a glowing SVG background instead for a clean look. */
+.waveform-container {
+  background: url('data:image/svg+xml;utf8,<svg viewBox="0 0 400 100" xmlns="http://www.w3.org/2000/svg"><path d="M 0 50 Q 50 20 100 50 T 200 50 T 300 50 T 400 50" fill="none" stroke="rgba(255,255,255,0.8)" stroke-width="1.5"/><path d="M 0 50 Q 50 80 100 50 T 200 50 T 300 50 T 400 50" fill="none" stroke="rgba(59,130,246,0.8)" stroke-width="2"/><path d="M 0 50 Q 60 10 120 50 T 240 50 T 360 50 T 400 50" fill="none" stroke="rgba(147,197,253,0.5)" stroke-width="1"/></svg>') no-repeat center center;
+  background-size: cover;
+  opacity: 0.8;
+  animation: pulseWeirdly 3s infinite alternate;
+}
+
+@keyframes pulseWeirdly {
+  0% { transform: scaleY(0.8); opacity: 0.5; filter: drop-shadow(0 0 10px rgba(59,130,246,0.3));}
+  100% { transform: scaleY(1.1); opacity: 1; filter: drop-shadow(0 0 20px rgba(59,130,246,0.8));}
+}
+
+/* Mic button and input area */
+.composer {
+  padding: 30px;
+  margin-top: auto;
+  position: relative;
+  z-index: 10;
+}
+
+.composer-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.hidden-input {
+  width: 100%;
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--panel-border);
+  color: var(--text);
+  padding: 12px;
+  border-radius: 12px;
+  font-family: 'Outfit', sans-serif;
+  resize: none;
+  min-height: 48px;
+  outline: none;
+}
+
+.mic-button {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: none;
+  background: #ffffff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(255, 255, 255, 0.2);
+  transition: transform 0.2s cubic-bezier(0.3, 2, 0.5, 0.8);
+}
+.mic-button:hover {
+  transform: scale(1.08);
+  box-shadow: 0 12px 40px rgba(255, 255, 255, 0.3);
+}
+.mic-button:active {
+  transform: scale(0.95);
+}
+
+.mic-button.recording {
+  background: var(--accent-cyan);
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.3), 0 10px 40px rgba(59, 130, 246, 0.5);
+  animation: recPulse 1.5s infinite;
+}
+
+@keyframes recPulse {
+  0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.5); }
+  70% { box-shadow: 0 0 0 20px rgba(59, 130, 246, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+}
+
+.composer-hint {
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 12px;
+}
+
+/* User Profile footer matching Image 1 */
+.app-footer {
+  position: fixed;
+  bottom: 24px;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.user-profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  pointer-events: auto;
+}
+
+.avatar-img {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid var(--panel-border);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+
+.user-details {
+  display: flex;
+  flex-direction: column;
+}
+
+.user-details b {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.user-details span {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
