@@ -6,16 +6,18 @@ Pixi is a local, multimodal wellness companion powered directly by Ollama. It in
 
 ```bash
 cd /Users/janhvi/Pixi2
-npm install
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 ollama pull llama3.2:3b
 ollama serve
-npm run dev
+python3 app.py
 ```
 
 Run the automated safety and emotion-signal checks with:
 
 ```bash
-npm test
+python3 -m unittest -v test_wellness.py
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
@@ -30,9 +32,9 @@ PORT=3000
 
 ## Architecture
 
-- `server.js` — local authentication and the unified text/voice-origin conversation endpoint.
-- `wellness.js` — consolidated Ollama, emotion-cue, safety, and conversation-policy helpers.
-- `public/` — responsive browser UI, Web Speech input and synthesis output controls.
+- `app.py` — Flask application, local authentication, JSON persistence, and the unified conversation endpoint.
+- `wellness.py` — Ollama client, emotion-cue, safety, and conversation-policy helpers.
+- `public/` — the browser UI. Its small JavaScript file is retained only for browser-only interaction, microphone transcription, and speech playback.
 - `data/` — created at runtime for local conversation and mood records; it is intentionally not committed.
 
 ## Technology decisions
@@ -44,7 +46,7 @@ PORT=3000
 | Speech output | Browser `speechSynthesis` | Uses the device's installed voice and supports play, pause/resume, stop, and mute. Voice quality varies by operating system and installed voices. |
 | Emotion context | Privacy-first local cue detector | Avoids downloading a large third-party classifier or sending sensitive text to another provider. It recognizes only tentative cues, handles simple negation/mixed cues, and supports an explicit correction. It is not speech-emotion analysis and is not clinical assessment. |
 
-Hugging Face Transformers.js was considered for client-side model inference; it supports browser text classification through ONNX, but it adds a model download, cache footprint, and cold-start delay. This deliberately small local app instead uses the explainable cue layer above. A production deployment that needs higher-quality classification can add an opt-in, pinned local model after evaluating latency, bias, and retention.
+The Python implementation deliberately uses an explainable local cue layer instead of downloading a large third-party classifier. A production deployment that needs higher-quality classification can add an opt-in, pinned Python model after evaluating latency, bias, and retention.
 
 ## Privacy and safety
 
