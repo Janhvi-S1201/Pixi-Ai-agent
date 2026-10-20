@@ -28,3 +28,13 @@
 {"timestamp": "2026-04-07T00:12", "source": "web", "query": "\u092e\u0942\u0921 \u091a\u0947\u0915", "emotion": "neutral", "intensity": "low", "mood_score": 0, "mood_bucket": "steady", "note": ""}
 {"timestamp": "2026-04-07T00:13", "source": "web", "query": "i feeling anxious", "emotion": "anxiety", "intensity": "low", "mood_score": -2, "mood_bucket": "low", "note": ""}
 {"timestamp": "2026-04-07T00:53", "source": "web", "query": "I'm not okay .I feel very empty", "emotion": "sad", "intensity": "medium", "mood_score": -3, "mood_bucket": "low", "note": ""}
+{"timestamp": "2026-04-09T13:39", "source": "web", "query": "Me", "emotion": "neutral", "intensity": "low", "mood_score": 0, "mood_bucket": "steady", "note": ""}
+{"timestamp": "2026-04-09T13:40", "source": "web", "query": "Would appreciate it if you could reply invoice", "emotion": "neutral", "intensity": "low", "mood_score": 0, "mood_bucket": "steady", "note": ""}
+{"timestamp": "2026-04-09T13:40", "source": "web", "query": "I don't feel good", "emotion": "happy", "intensity": "low", "mood_score": 2, "mood_bucket": "good", "note": ""}
+{"timestamp": "2026-04-09T13:40", "source": "web", "query": "I don't feel good", "emotion": "happy", "intensity": "low", "mood_score": 2, "mood_bucket": "good", "note": ""}
+{"timestamp": "2026-04-09T13:40", "source": "web", "query": "I feel very anxious right now", "emotion": "anxiety", "intensity": "medium", "mood_score": -2, "mood_bucket": "low", "note": ""}
+{"timestamp": "2026-04-09T13:40", "source": "web", "query": "Help me breathe", "emotion": "neutral", "intensity": "low", "mood_score": 0, "mood_bucket": "steady", "note": ""}
+{"timestamp": "2026-04-13T11:12", "source": "web", "query": "i feel lost right now", "emotion": "neutral", "intensity": "low", "mood_score": 0, "mood_bucket": "steady", "note": ""}
+{"timestamp": "2026-04-14T22:51", "source": "web", "query": "Hello", "emotion": "neutral", "intensity": "low", "mood_score": 0, "mood_bucket": "steady", "note": ""}
+{"timestamp": "2026-04-14T22:51", "source": "web", "query": "I DONT FEEL GOOD", "emotion": "happy", "intensity": "low", "mood_score": 2, "mood_bucket": "good", "note": ""}
+{"timestamp": "2026-04-14T22:52", "source": "web", "query": "OPEN YOUTUBE", "emotion": "neutral", "intensity": "low", "mood_score": 0, "mood_bucket": "steady", "note": ""}

@@ -3,162 +3,171 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Pixi 3D</title>
-    <!-- Modern Font -->
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <title>Pixi Space Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/static/styles.css" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script defer src="{{ url_for('static', filename='three_scene.js') }}"></script>
+    <script defer src="/static/three_scene.js"></script>
   </head>
   <body class="dark">
-    <!-- 3D Background Container -->
-    <div id="three-container"></div>
-    
-    <!-- Huge glowing planetary ring base -->
-    <div class="planet-glow"></div>
+    <div id="three-container" aria-hidden="true"></div>
+    <div class="nebula nebula-a"></div>
+    <div class="nebula nebula-b"></div>
 
-    <!-- Header (Modeled after image 1) -->
-    <header class="app-header">
-      <div class="header-pill">
-        <svg fill="currentColor" viewBox="0 0 24 24" width="16" height="16"><path d="M19 4h-1V2h-2v2H8V2H6v2H5C3.89 4 3.01 4.9 3.01 6L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>
-        Daily Design Challenge
-      </div>
-      <div class="header-pill">Day 14 / 23</div>
-    </header>
+    <section class="auth-shell" id="auth-shell">
+      <div class="auth-card glass">
+        <p class="eyebrow">Pixi Access</p>
+        <h1>Welcome to Pixi</h1>
+        <p class="lede">
+          Secure space dashboard with multilingual voice + text support, wellness tools, and personal progress tracking.
+        </p>
 
-    <!-- AUTH SHELL -->
-    <div class="auth-shell" id="auth-shell">
-      <div class="glass-card main-interface">
-        <div class="auth-copy">
-          <h1>Pixi Access</h1>
-        </div>
-        
-        <!-- Elements required by app.js physically in DOM but hidden -->
-        <div class="hidden-controls" style="display:none;">
-          <div class="auth-tabs">
-            <button class="auth-tab active" data-auth-mode="login" type="button">Sign In</button>
-            <button class="auth-tab" data-auth-mode="signup" type="button">Sign Up</button>
-          </div>
-          <div class="segmented-control">
-            <button class="segment active" data-role="user" type="button">User</button>
-            <button class="segment" data-role="admin" type="button">Admin</button>
-          </div>
+        <div class="tabs">
+          <button class="tab active" data-auth-mode="login" type="button">Sign In</button>
+          <button class="tab" data-auth-mode="signup" type="button">Sign Up</button>
         </div>
 
-        <form class="auth-form" id="auth-form">
-          <div class="form-grid hidden" id="name-field-wrap">
-            <input id="auth-name" name="name" type="text" placeholder="Name" />
-          </div>
-          <div class="form-grid">
-            <input id="auth-email" name="email" type="email" placeholder="Email" required />
-          </div>
-          <div class="form-grid">
-            <input id="auth-password" name="password" type="password" placeholder="Password" required />
-          </div>
-          <button class="primary-button" id="auth-submit" type="submit">Enter</button>
-          
-          <div class="auth-statuses">
-             <p class="auth-meta" id="auth-meta">Demo admin: admin@pixi.local / admin123</p>
-             <p class="auth-error" id="auth-error"></p>
-          </div>
+        <div class="role-tabs">
+          <button class="role-tab active" data-role="user" type="button">User</button>
+          <button class="role-tab" data-role="admin" type="button">Admin</button>
+        </div>
+
+        <form id="auth-form" class="auth-form">
+          <label id="name-field-wrap" class="field hidden">
+            <span>Name</span>
+            <input id="auth-name" name="name" type="text" placeholder="Aman" />
+          </label>
+
+          <label class="field">
+            <span>Email</span>
+            <input id="auth-email" name="email" type="email" placeholder="you@example.com" required />
+          </label>
+
+          <label class="field">
+            <span>Password</span>
+            <input id="auth-password" name="password" type="password" placeholder="At least 6 characters" required />
+          </label>
+
+          <button id="auth-submit" class="btn btn-primary" type="submit">Sign In</button>
+          <a id="google-login" class="btn btn-google" href="/auth/google">Continue with Google</a>
+          <p id="auth-meta" class="meta">Demo admin: admin@pixi.local / admin123</p>
+          <p id="auth-error" class="error"></p>
         </form>
       </div>
-    </div>
+    </section>
 
-    <!-- APP SHELL -->
-    <div class="app-shell hidden" id="app-shell">
-      
-      <!-- Elements required by app.js but kept in background -->
-      <aside class="sidebar hidden-sidebar" style="display:none;">
-        <h2 id="welcome-heading">Hello</h2>
-        <p id="welcome-copy">Ready.</p>
-        <strong id="role-badge">User</strong>
-        <strong id="language-badge">Auto</strong>
-        <strong id="voice-status-badge">On</strong>
-        <strong id="theme-badge">Dark</strong>
-        
-        <div id="admin-panel" class="hidden">
-           <button id="health-check-button" type="button">Check API Health</button>
-           <p id="admin-status">Awaiting check.</p>
+    <section class="app-shell hidden" id="app-shell">
+      <aside class="sidebar glass">
+        <div class="profile">
+          <p class="eyebrow">Dashboard</p>
+          <h2 id="welcome-heading">Hi, Explorer</h2>
+          <p id="welcome-copy">Let's make space for a calmer mind today.</p>
         </div>
 
-        <button id="theme-toggle" type="button">Theme</button>
-        <div id="language-picker" class="segmented-control">
-          <button data-language="auto" type="button">Auto</button>
-          <button data-language="english" type="button">English</button>
-          <button data-language="hindi" type="button">Hindi</button>
+        <div class="metric-grid">
+          <article class="metric glass">
+            <span>Mode</span>
+            <strong id="role-badge">User</strong>
+          </article>
+          <article class="metric glass">
+            <span>Language</span>
+            <strong id="language-badge">Auto</strong>
+          </article>
+          <article class="metric glass">
+            <span>Voice</span>
+            <strong id="voice-status-badge">On</strong>
+          </article>
+          <article class="metric glass">
+            <span>Theme</span>
+            <strong id="theme-badge">Dark</strong>
+          </article>
+        </div>
+
+        <div class="quick-tools glass">
+          <p>Quick Tools</p>
+          <button class="chip" data-prompt="mood check 6" type="button">Mood Check</button>
+          <button class="chip" data-prompt="mood analytics" type="button">Mood Analytics</button>
+          <button class="chip" data-prompt="therapy tools" type="button">Therapy Tools</button>
+          <button class="chip" data-prompt="memory" type="button">Memory</button>
+          <button class="chip" id="start-breathing" type="button">Breathing Animation</button>
+        </div>
+
+        <div id="admin-panel" class="admin-panel glass hidden">
+          <p class="eyebrow">Admin</p>
+          <button class="btn" id="health-check-button" type="button">Check Server Health</button>
+          <button class="btn" id="admin-stats-button" type="button">Load App Stats</button>
+          <p id="admin-status" class="meta">Admin tools ready.</p>
         </div>
       </aside>
 
-      <main class="chat-layout">
-        <div class="glass-card main-interface tilt-interface">
-          <button class="close-btn" id="logout-button" type="button">×</button>
-          
-          <div class="chat-header">
-            <p>Hey, Pixi, I need your help on one of my new projects that's about the <b class="highlight-text">organizing...</b></p>
+      <main class="main-panel">
+        <header class="topbar glass">
+          <div class="lang-picker" id="language-picker">
+            <button data-language="auto" class="active" type="button">Auto</button>
+            <button data-language="english" type="button">English</button>
+            <button data-language="hindi" type="button">Hindi</button>
           </div>
-
-          <div class="chat-viewport">
-              <section class="chat-log" id="chat-log">
-                <!-- Dynamic messages -->
-              </section>
+          <div class="actions">
+            <button id="theme-toggle" class="btn" type="button">Theme</button>
+            <button id="logout-button" class="btn" type="button">Logout</button>
           </div>
+        </header>
 
-          <!-- Decorative Waveform matching image 1 -->
-          <div class="waveform-container" aria-hidden="true">
-            <div class="wave w1"></div>
-            <div class="wave w2"></div>
-            <div class="wave w3"></div>
-            <div class="wave-glow-line"></div>
+        <section class="hero glass">
+          <h3>Pixi Wellness Copilot</h3>
+          <p>
+            Speak or type in English or Hindi. Pixi replies in text and voice, and supports breathing, grounding, and mood tracking.
+          </p>
+          <div class="rings" aria-hidden="true">
+            <span class="ring ring-1"></span>
+            <span class="ring ring-2"></span>
+            <span class="ring ring-3"></span>
           </div>
+        </section>
 
-          <form class="composer" id="chat-form">
-            <div class="composer-row">
-              <div class="composer-tools" style="display:none;">
-                <button class="tool-button active" id="voice-button" type="button">Voice On</button>
-              </div>
-              
-              <!-- Provide a small minimal text area but focus is voice -->
-              <textarea
-                id="message-input"
-                name="message"
-                rows="1"
-                class="hidden-input"
-                placeholder="Type your message..."
-              ></textarea>
-              
-              <button class="send-button hidden" type="submit" style="display:none;">Send</button>
-              
-              <button class="mic-button large-mic" id="mic-button" type="button">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <path d="M12 14C13.6569 14 15 12.6569 15 11V5C15 3.34315 13.6569 2 12 2C10.3431 2 9 3.34315 9 5V11C9 12.6569 10.3431 14 12 14Z" stroke="#101828" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                      <path d="M19 10V11C19 14.866 15.866 18 12 18C8.13401 18 5 14.866 5 11V10" stroke="#101828" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                      <path d="M12 18V22" stroke="#101828" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                      <path d="M8 22H16" stroke="#101828" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
-              </button>
+        <section class="chat-log glass" id="chat-log">
+          <article class="message message-assistant">
+            <div class="message-role">Pixi</div>
+            <div class="message-bubble">
+              Welcome. I can reply in voice and text. You can type or use the microphone.
             </div>
-            <p class="composer-hint" id="composer-hint"></p>
-          </form>
-        </div>
-      </main>
+          </article>
+        </section>
 
-      <footer class="app-footer">
-        <div class="user-profile">
-          <img src="https://ui-avatars.com/api/?name=User&background=1f2937&color=cbd5e1" class="avatar-img" alt="Avatar" />
-          <div class="user-details">
-            <b>@mhmoradii</b>
-            <span>Product Designer</span>
+        <form id="chat-form" class="composer glass">
+          <div class="composer-controls">
+            <button id="mic-button" class="btn mic-btn" type="button">Mic</button>
+            <button id="voice-button" class="btn active" type="button">Voice On</button>
           </div>
+          <textarea
+            id="message-input"
+            rows="1"
+            placeholder="Message Pixi..."
+          ></textarea>
+          <button class="btn btn-primary" type="submit">Send</button>
+          <p id="composer-hint" class="meta">
+            Press Enter to send. Shift+Enter for new line.
+          </p>
+        </form>
+      </main>
+    </section>
+
+    <div class="breathing-modal hidden" id="breathing-modal">
+      <div class="breathing-card glass">
+        <h3>Guided Breathing</h3>
+        <p id="breathing-text">Breathe In</p>
+        <div class="breathing-orb" id="breathing-orb"></div>
+        <div class="breathing-actions">
+          <button id="breathing-stop" class="btn" type="button">Stop</button>
         </div>
-      </footer>
+      </div>
     </div>
 
-    <!-- Extra hidden features required by app.js (like quick topics) -->
-    <div style="display:none;" aria-hidden="true">
-        <button data-prompt="mood analytics"></button>
-    </div>
-
-    <script src="{{ url_for('static', filename='app.js') }}"></script>
+    <script src="/static/app.js"></script>
   </body>
 </html>

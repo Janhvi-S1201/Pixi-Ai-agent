@@ -1,81 +1,66 @@
 const authShell = document.getElementById("auth-shell");
 const appShell = document.getElementById("app-shell");
+
 const authForm = document.getElementById("auth-form");
 const authSubmit = document.getElementById("auth-submit");
 const authError = document.getElementById("auth-error");
 const authMeta = document.getElementById("auth-meta");
-const nameFieldWrap = document.getElementById("name-field-wrap");
 const authTabs = document.querySelectorAll("[data-auth-mode]");
-const roleButtons = document.querySelectorAll("[data-role]");
+const roleTabs = document.querySelectorAll("[data-role]");
+const nameFieldWrap = document.getElementById("name-field-wrap");
+const googleLoginButton = document.getElementById("google-login");
 
-const chatForm = document.getElementById("chat-form");
-const messageInput = document.getElementById("message-input");
-const chatLog = document.getElementById("chat-log");
-const themeToggle = document.getElementById("theme-toggle");
-const logoutButton = document.getElementById("logout-button");
-const healthCheckButton = document.getElementById("health-check-button");
-const quickActions = document.querySelectorAll("[data-prompt]");
-const micButton = document.getElementById("mic-button");
-const voiceButton = document.getElementById("voice-button");
-const composerHint = document.getElementById("composer-hint");
-const languagePicker = document.getElementById("language-picker");
-const languageButtons = languagePicker.querySelectorAll("[data-language]");
 const welcomeHeading = document.getElementById("welcome-heading");
 const welcomeCopy = document.getElementById("welcome-copy");
 const roleBadge = document.getElementById("role-badge");
 const languageBadge = document.getElementById("language-badge");
 const voiceStatusBadge = document.getElementById("voice-status-badge");
 const themeBadge = document.getElementById("theme-badge");
+
 const adminPanel = document.getElementById("admin-panel");
 const adminStatus = document.getElementById("admin-status");
+const healthCheckButton = document.getElementById("health-check-button");
+const adminStatsButton = document.getElementById("admin-stats-button");
 
-const THEME_KEY = "pixi-theme";
-const VOICE_KEY = "pixi-voice-enabled";
-const LANGUAGE_KEY = "pixi-language";
-const SESSION_KEY = "pixi-session";
+const languagePicker = document.getElementById("language-picker");
+const languageButtons = languagePicker.querySelectorAll("[data-language]");
+const themeToggle = document.getElementById("theme-toggle");
+const logoutButton = document.getElementById("logout-button");
+
+const chatForm = document.getElementById("chat-form");
+const messageInput = document.getElementById("message-input");
+const chatLog = document.getElementById("chat-log");
+const quickPromptButtons = document.querySelectorAll("[data-prompt]");
+const startBreathingButton = document.getElementById("start-breathing");
+
+const micButton = document.getElementById("mic-button");
+const voiceButton = document.getElementById("voice-button");
+const composerHint = document.getElementById("composer-hint");
+
+const breathingModal = document.getElementById("breathing-modal");
+const breathingText = document.getElementById("breathing-text");
+const breathingOrb = document.getElementById("breathing-orb");
+const breathingStop = document.getElementById("breathing-stop");
+
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
+const THEME_KEY = "pixi_theme";
+const VOICE_KEY = "pixi_voice_enabled";
+const LANGUAGE_KEY = "pixi_lang_pref";
+
 let authMode = "login";
-let authRole = "user";
-let recognition = null;
-let isRecording = false;
+let roleMode = "user";
+let currentUser = null;
 let voiceEnabled = localStorage.getItem(VOICE_KEY) !== "off";
-let preferredLanguage = localStorage.getItem(LANGUAGE_KEY) || "auto";
-let currentSession = loadSession();
-let availableVoices = [];
+let languagePref = localStorage.getItem(LANGUAGE_KEY) || "auto";
+let recognition = null;
+let recording = false;
+let voices = [];
+let breathTimer = null;
+let breathStage = 0;
 
-function loadSession() {
-  try {
-    const stored = localStorage.getItem(SESSION_KEY);
-    return stored ? JSON.parse(stored) : null;
-  } catch {
-    return null;
-  }
-}
-
-function saveSession(session) {
-  currentSession = session;
-  localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-}
-
-function clearSession() {
-  currentSession = null;
-  localStorage.removeItem(SESSION_KEY);
-}
-
-function applyTheme(theme) {
-  document.body.classList.toggle("dark", theme === "dark");
-  localStorage.setItem(THEME_KEY, theme);
-  themeBadge.textContent = theme === "dark" ? "Dark" : "Light";
-}
-
-function getStoredTheme() {
-  return localStorage.getItem(THEME_KEY) || "light";
-}
-
-function autoResize() {
-  messageInput.style.height = "auto";
-  messageInput.style.height = `${Math.min(messageInput.scrollHeight, 220)}px`;
+function setHint(text) {
+  composerHint.textContent = text;
 }
 
 function escapeHtml(text) {
@@ -85,18 +70,37 @@ function escapeHtml(text) {
 }
 
 function linkify(text) {
-  const escaped = escapeHtml(text);
-  return escaped.replace(
+  return escapeHtml(text).replace(
     /(https?:\/\/[^\s]+)/g,
-    '<a href="$1" target="_blank" rel="noreferrer">$1</a>',
+    '<a href="$1" target="_blank" rel="noreferrer">$1</a>'
   );
 }
 
-function setHint(text) {
-  composerHint.textContent = text;
+function appendMessage(role, text) {
+  const article = document.createElement("article");
+  article.className = `message message-${role}`;
+  article.innerHTML = `
+    <div class="message-role">${role === "user" ? "You" : "Pixi"}</div>
+    <div class="message-bubble">${linkify(text)}</div>
+  `;
+  chatLog.appendChild(article);
+  chatLog.scrollTop = chatLog.scrollHeight;
+  return article;
 }
 
-function updateVoiceButton() {
+function applyTheme(theme) {
+  document.body.classList.toggle("light", theme === "light");
+  document.body.classList.toggle("dark", theme !== "light");
+  localStorage.setItem(THEME_KEY, theme);
+  themeBadge.textContent = theme === "light" ? "Light" : "Dark";
+}
+
+function toggleTheme() {
+  const next = document.body.classList.contains("light") ? "dark" : "light";
+  applyTheme(next);
+}
+
+function updateVoiceUI() {
   voiceButton.classList.toggle("active", voiceEnabled);
   voiceButton.textContent = voiceEnabled ? "Voice On" : "Voice Off";
   voiceStatusBadge.textContent = voiceEnabled ? "On" : "Off";
@@ -104,164 +108,123 @@ function updateVoiceButton() {
 
 function updateLanguageUI() {
   languageButtons.forEach((button) => {
-    button.classList.toggle("active", button.dataset.language === preferredLanguage);
+    button.classList.toggle("active", button.dataset.language === languagePref);
   });
-
-  const badgeMap = {
-    auto: "Auto",
-    english: "English",
-    hindi: "Hindi",
-  };
-  languageBadge.textContent = badgeMap[preferredLanguage] || "Auto";
+  languageBadge.textContent =
+    languagePref === "auto" ? "Auto" : languagePref === "hindi" ? "Hindi" : "English";
 
   if (recognition) {
-    recognition.lang = recognitionLocaleFor(preferredLanguage);
+    recognition.lang = recognitionLocale();
   }
 }
 
-function stopSpeaking() {
-  if ("speechSynthesis" in window) {
-    window.speechSynthesis.cancel();
-  }
-}
-
-function updateVoiceList() {
-  if ("speechSynthesis" in window) {
-    availableVoices = window.speechSynthesis.getVoices();
-  }
-}
-
-function preferredSpeechLocale(language) {
-  if (language === "hindi") {
-    return "hi-IN";
-  }
-  return "en-US";
-}
-
-function recognitionLocaleFor(language) {
-  if (language === "hindi") {
-    return "hi-IN";
-  }
-  if (language === "english") {
-    return "en-US";
-  }
+function recognitionLocale() {
+  if (languagePref === "hindi") return "hi-IN";
+  if (languagePref === "english") return "en-US";
   return "en-IN";
 }
 
-function pickVoice(language) {
-  const target = preferredSpeechLocale(language);
-  const exact = availableVoices.find((voice) => voice.lang === target);
-  if (exact) {
-    return exact;
-  }
-
-  const partial = availableVoices.find((voice) => voice.lang.toLowerCase().startsWith(target.slice(0, 2)));
-  return partial || null;
+function preferredSpeechLocale(lang) {
+  return lang === "hindi" ? "hi-IN" : "en-US";
 }
 
-function speakText(text, language) {
-  if (!voiceEnabled || !("speechSynthesis" in window) || !text) {
-    return;
-  }
+function loadVoices() {
+  if (!("speechSynthesis" in window)) return;
+  voices = window.speechSynthesis.getVoices();
+}
 
+function pickVoice(language) {
+  const locale = preferredSpeechLocale(language);
+  return (
+    voices.find((voice) => voice.lang === locale) ||
+    voices.find((voice) => voice.lang.toLowerCase().startsWith(locale.slice(0, 2))) ||
+    null
+  );
+}
+
+function stopSpeaking() {
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+}
+
+function speak(text, language) {
+  if (!voiceEnabled || !("speechSynthesis" in window) || !text) return;
   stopSpeaking();
   const utterance = new SpeechSynthesisUtterance(text);
-  const speechLanguage = language === "hindi" ? "hindi" : "english";
-  const voice = pickVoice(speechLanguage);
-  utterance.voice = voice;
-  utterance.lang = preferredSpeechLocale(speechLanguage);
-  utterance.rate = speechLanguage === "hindi" ? 0.94 : 1;
-  utterance.pitch = 1;
+  const resolved = language === "hindi" ? "hindi" : "english";
+  utterance.voice = pickVoice(resolved);
+  utterance.lang = preferredSpeechLocale(resolved);
+  utterance.rate = resolved === "hindi" ? 0.95 : 1.0;
   window.speechSynthesis.speak(utterance);
 }
 
-function appendMessage(role, text, extraClass = "") {
-  const article = document.createElement("article");
-  article.className = `message message-${role} ${extraClass}`.trim();
-
-  const roleLabel = document.createElement("div");
-  roleLabel.className = "message-role";
-  roleLabel.textContent = role === "user" ? "You" : "Pixi";
-
-  const bubble = document.createElement("div");
-  bubble.className = "message-bubble";
-  bubble.innerHTML = linkify(text);
-
-  article.append(roleLabel, bubble);
-  chatLog.appendChild(article);
-  chatLog.scrollTop = chatLog.scrollHeight;
-  return article;
-}
-
-function setRecordingState(recording) {
-  isRecording = recording;
-  micButton.classList.toggle("recording", recording);
-  micButton.classList.toggle("active", recording);
-  micButton.textContent = recording ? "Listening..." : "Mic";
+function setRecordingState(active) {
+  recording = active;
+  micButton.classList.toggle("recording", active);
+  micButton.textContent = active ? "Listening..." : "Mic";
 }
 
 function initRecognition() {
   if (!SpeechRecognition) {
     micButton.disabled = true;
-    setHint("Voice input is not supported in this browser. Typing still works.");
+    setHint("Microphone is not supported in this browser. Typing still works.");
     return;
   }
 
   recognition = new SpeechRecognition();
-  recognition.lang = recognitionLocaleFor(preferredLanguage);
+  recognition.lang = recognitionLocale();
   recognition.interimResults = false;
   recognition.maxAlternatives = 1;
 
   recognition.onstart = () => {
     setRecordingState(true);
-    setHint("Listening... speak in English or Hindi and Pixi will send it.");
+    setHint("Listening... speak naturally in English or Hindi.");
   };
 
   recognition.onresult = async (event) => {
-    const transcript = event.results?.[0]?.[0]?.transcript?.trim();
-    if (!transcript) {
-      return;
-    }
-
-    messageInput.value = transcript;
+    const text = event.results?.[0]?.[0]?.transcript?.trim();
+    if (!text) return;
+    messageInput.value = text;
     autoResize();
-    await sendMessage(transcript);
+    await sendMessage(text, "voice");
     messageInput.value = "";
     autoResize();
   };
 
   recognition.onerror = () => {
     setRecordingState(false);
-    setHint("Microphone input failed. Check browser permission and try again.");
+    setHint("Mic input failed. Please check permission and try again.");
   };
 
   recognition.onend = () => {
     setRecordingState(false);
-    setHint("Press Enter to send. Shift + Enter for a new line. Use Mic to speak with Pixi.");
+    setHint("Press Enter to send. Shift+Enter for new line.");
   };
 }
 
+function autoResize() {
+  messageInput.style.height = "auto";
+  messageInput.style.height = `${Math.min(messageInput.scrollHeight, 180)}px`;
+}
+
 function syncAuthUI() {
-  authTabs.forEach((tab) => {
-    tab.classList.toggle("active", tab.dataset.authMode === authMode);
+  authTabs.forEach((button) => {
+    button.classList.toggle("active", button.dataset.authMode === authMode);
   });
-
-  roleButtons.forEach((button) => {
-    button.classList.toggle("active", button.dataset.role === authRole);
+  roleTabs.forEach((button) => {
+    button.classList.toggle("active", button.dataset.role === roleMode);
   });
-
   const signingUp = authMode === "signup";
   nameFieldWrap.classList.toggle("hidden", !signingUp);
   authSubmit.textContent = signingUp ? "Create Account" : "Sign In";
-  authError.textContent = "";
   authMeta.textContent =
-    authRole === "admin"
-      ? "Demo admin account: admin@pixi.local / admin123"
-      : "Create a user account to save your role and personalized entry.";
+    roleMode === "admin"
+      ? "Demo admin: admin@pixi.local / admin123"
+      : "Create your user account to save mood and memory history.";
+  authError.textContent = "";
 }
 
-function syncAppSessionUI() {
-  if (!currentSession) {
+function syncAppUI() {
+  if (!currentUser) {
     authShell.classList.remove("hidden");
     appShell.classList.add("hidden");
     return;
@@ -270,98 +233,128 @@ function syncAppSessionUI() {
   authShell.classList.add("hidden");
   appShell.classList.remove("hidden");
 
-  welcomeHeading.textContent = `Hi, ${currentSession.name}!`;
+  welcomeHeading.textContent = `Hi, ${currentUser.name}`;
   welcomeCopy.textContent =
-    currentSession.role === "admin"
-      ? "You’re in operator mode. Monitor the system while still talking to Pixi."
-      : "Pixi is ready for a calmer, smarter conversation with you.";
-  roleBadge.textContent = currentSession.role === "admin" ? "Admin" : "User";
-  adminPanel.classList.toggle("hidden", currentSession.role !== "admin");
+    currentUser.role === "admin"
+      ? "You are in admin mode with full dashboard control."
+      : "Your dashboard is ready with all Pixi wellness tools.";
+  roleBadge.textContent = currentUser.role === "admin" ? "Admin" : "User";
+  adminPanel.classList.toggle("hidden", currentUser.role !== "admin");
 }
 
-async function submitAuth(payload) {
-  const endpoint = authMode === "signup" ? "/api/auth/signup" : "/api/auth/login";
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
+async function request(path, options = {}) {
+  const res = await fetch(path, {
+    credentials: "include",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(options.headers || {})
+    }
   });
-
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data.error || "Authentication failed.");
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || "Request failed");
   }
   return data;
 }
 
-async function sendMessage(message) {
-  if (!currentSession) {
-    authShell.classList.remove("hidden");
-    appShell.classList.add("hidden");
-    return;
+async function restoreSession() {
+  try {
+    const data = await request("/api/auth/session", { method: "GET" });
+    currentUser = data.user || null;
+    googleLoginButton.classList.toggle("hidden", !data.googleEnabled);
+  } catch {
+    currentUser = null;
   }
+  syncAppUI();
+}
 
-  appendMessage("user", message);
-  const typingNode = appendMessage("assistant", "Pixi is thinking...", "typing");
+async function submitAuth(payload) {
+  const endpoint = authMode === "signup" ? "/api/auth/signup" : "/api/auth/login";
+  return request(endpoint, { method: "POST", body: JSON.stringify(payload) });
+}
+
+async function sendMessage(text, source = "text") {
+  if (!currentUser) return;
+
+  appendMessage("user", text);
+  const typing = appendMessage("assistant", "Pixi is thinking...");
   stopSpeaking();
 
   try {
-    const response = await fetch("/api/chat", {
+    const data = await request("/api/chat", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        message,
-        language: preferredLanguage,
-        user: currentSession,
-      }),
+        message: text,
+        language: languagePref,
+        source
+      })
     });
-
-    const data = await response.json();
-    typingNode.remove();
-
-    if (!response.ok) {
-      appendMessage("assistant", data.error || "Something went wrong.");
-      return;
-    }
-
+    typing.remove();
     appendMessage("assistant", data.response);
-    speakText(data.response, data.language || preferredLanguage);
+    speak(data.response, data.language);
+    if (data.action === "breathing_animation") {
+      openBreathingModal();
+    }
   } catch (error) {
-    typingNode.remove();
-    appendMessage("assistant", "I couldn't reach Pixi right now. Please try again.");
+    typing.remove();
+    appendMessage("assistant", error.message);
   }
 }
 
-authTabs.forEach((tab) => {
-  tab.addEventListener("click", () => {
-    authMode = tab.dataset.authMode;
+function openBreathingModal() {
+  breathingModal.classList.remove("hidden");
+  breathStage = 0;
+  runBreathingStep();
+}
+
+function runBreathingStep() {
+  const stages = [
+    { text: "Breathe In", expand: true, ms: 4000 },
+    { text: "Hold", expand: true, ms: 3000 },
+    { text: "Breathe Out", expand: false, ms: 5000 },
+    { text: "Hold", expand: false, ms: 2000 }
+  ];
+  const stage = stages[breathStage % stages.length];
+  breathingText.textContent = stage.text;
+  breathingOrb.classList.toggle("expand", stage.expand);
+  breathStage += 1;
+  breathTimer = window.setTimeout(runBreathingStep, stage.ms);
+}
+
+function closeBreathingModal() {
+  if (breathTimer) window.clearTimeout(breathTimer);
+  breathTimer = null;
+  breathingModal.classList.add("hidden");
+}
+
+authTabs.forEach((button) => {
+  button.addEventListener("click", () => {
+    authMode = button.dataset.authMode;
     syncAuthUI();
   });
 });
 
-roleButtons.forEach((button) => {
+roleTabs.forEach((button) => {
   button.addEventListener("click", () => {
-    authRole = button.dataset.role;
+    roleMode = button.dataset.role;
     syncAuthUI();
   });
 });
 
 authForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  authError.textContent = "";
-
   const payload = {
     name: document.getElementById("auth-name").value.trim(),
     email: document.getElementById("auth-email").value.trim(),
     password: document.getElementById("auth-password").value,
-    role: authRole,
+    role: roleMode
   };
-
   try {
     const data = await submitAuth(payload);
-    saveSession(data.user);
-    syncAppSessionUI();
+    currentUser = data.user;
     document.getElementById("auth-password").value = "";
+    syncAppUI();
   } catch (error) {
     authError.textContent = error.message;
   }
@@ -369,17 +362,12 @@ authForm.addEventListener("submit", async (event) => {
 
 chatForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const message = messageInput.value.trim();
-  if (!message) {
-    return;
-  }
-
+  const text = messageInput.value.trim();
+  if (!text) return;
   messageInput.value = "";
   autoResize();
-  await sendMessage(message);
+  await sendMessage(text, "text");
 });
-
-messageInput.addEventListener("input", autoResize);
 
 messageInput.addEventListener("keydown", (event) => {
   if (event.key === "Enter" && !event.shiftKey) {
@@ -388,80 +376,100 @@ messageInput.addEventListener("keydown", (event) => {
   }
 });
 
-themeToggle.addEventListener("click", () => {
-  const nextTheme = document.body.classList.contains("dark") ? "light" : "dark";
-  applyTheme(nextTheme);
-});
+messageInput.addEventListener("input", autoResize);
 
-logoutButton.addEventListener("click", () => {
-  clearSession();
-  stopSpeaking();
-  syncAppSessionUI();
+themeToggle.addEventListener("click", toggleTheme);
+
+logoutButton.addEventListener("click", async () => {
+  try {
+    await request("/api/auth/logout", { method: "POST" });
+  } finally {
+    stopSpeaking();
+    currentUser = null;
+    syncAppUI();
+  }
 });
 
 voiceButton.addEventListener("click", () => {
   voiceEnabled = !voiceEnabled;
   localStorage.setItem(VOICE_KEY, voiceEnabled ? "on" : "off");
-  updateVoiceButton();
-  if (!voiceEnabled) {
-    stopSpeaking();
-  }
+  updateVoiceUI();
+  if (!voiceEnabled) stopSpeaking();
 });
 
 micButton.addEventListener("click", () => {
-  if (!recognition) {
-    return;
-  }
-
-  if (isRecording) {
+  if (!recognition) return;
+  if (recording) {
     recognition.stop();
     return;
   }
-
   stopSpeaking();
-  recognition.lang = recognitionLocaleFor(preferredLanguage);
+  recognition.lang = recognitionLocale();
   recognition.start();
 });
 
 languageButtons.forEach((button) => {
   button.addEventListener("click", () => {
-    preferredLanguage = button.dataset.language;
-    localStorage.setItem(LANGUAGE_KEY, preferredLanguage);
+    languagePref = button.dataset.language;
+    localStorage.setItem(LANGUAGE_KEY, languagePref);
     updateLanguageUI();
   });
 });
 
-quickActions.forEach((button) => {
+quickPromptButtons.forEach((button) => {
   button.addEventListener("click", async () => {
-    const prompt = button.dataset.prompt;
-    await sendMessage(prompt);
+    await sendMessage(button.dataset.prompt, "web");
   });
 });
 
-healthCheckButton?.addEventListener("click", async () => {
-  adminStatus.textContent = "Checking...";
-  adminStatus.classList.remove("status-good", "status-bad");
+startBreathingButton.addEventListener("click", openBreathingModal);
+breathingStop.addEventListener("click", closeBreathingModal);
+breathingModal.addEventListener("click", (event) => {
+  if (event.target === breathingModal) closeBreathingModal();
+});
 
+healthCheckButton.addEventListener("click", async () => {
+  adminStatus.textContent = "Checking health...";
   try {
-    const response = await fetch("/api/health");
-    const data = await response.json();
-    adminStatus.textContent = `${data.agent} API is ${data.status}.`;
-    adminStatus.classList.add("status-good");
-  } catch {
-    adminStatus.textContent = "Health check failed.";
-    adminStatus.classList.add("status-bad");
+    const data = await request("/api/health", { method: "GET" });
+    adminStatus.textContent = `Health: ${data.status}, DB: ${data.db}`;
+  } catch (error) {
+    adminStatus.textContent = error.message;
   }
 });
 
-if ("speechSynthesis" in window) {
-  updateVoiceList();
-  window.speechSynthesis.onvoiceschanged = updateVoiceList;
+adminStatsButton.addEventListener("click", async () => {
+  adminStatus.textContent = "Loading stats...";
+  try {
+    const data = await request("/api/admin/stats", { method: "GET" });
+    adminStatus.textContent = `Users: ${data.users} | Mood entries: ${data.moodEntries}`;
+  } catch (error) {
+    adminStatus.textContent = error.message;
+  }
+});
+
+function bootstrapFromQuery() {
+  const params = new URLSearchParams(window.location.search);
+  const auth = params.get("auth");
+  if (auth) {
+    window.history.replaceState({}, "", "/");
+  }
 }
 
-applyTheme(getStoredTheme());
-updateVoiceButton();
-updateLanguageUI();
-initRecognition();
-syncAuthUI();
-syncAppSessionUI();
-autoResize();
+function init() {
+  const savedTheme = localStorage.getItem(THEME_KEY) || "dark";
+  applyTheme(savedTheme);
+  updateVoiceUI();
+  updateLanguageUI();
+  loadVoices();
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+  }
+  initRecognition();
+  syncAuthUI();
+  bootstrapFromQuery();
+  restoreSession();
+  autoResize();
+}
+
+init();

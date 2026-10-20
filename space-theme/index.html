@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Beyond the Horizon</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Custom Cursor -->
+  <div id="custom-cursor"></div>
+
+  <!-- Main Layout -->
+  <main>
+    <section class="hero" id="hero">
+      <h1 class="hero-title">Beyond the Horizon</h1>
+      <p class="hero-subtext">Discover the edge of interactive web experiences.</p>
+      <div class="hero-cta">
+        <a href="#features" class="cta-button" id="start-mission">Explore Further</a>
+      </div>
+    </section>
+
+    <section class="features" id="features">
+      <div class="features-grid">
+        <div class="feature-card">
+          <svg class="feature-icon" viewBox="0 0 24 24">
+            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+          </svg>
+          <h3>Immersive Depth</h3>
+          <p>Multi-layered parallax elements respond to your scrolling, giving an infinite sense of scale.</p>
+        </div>
+        <div class="feature-card">
+          <svg class="feature-icon" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+            <path d="M2 12h20" />
+          </svg>
+          <h3>WebGL Powered</h3>
+          <p>Built with PixiJS v8 to harness the full processing capability of the GPU.</p>
+        </div>
+        <div class="feature-card">
+          <svg class="feature-icon" viewBox="0 0 24 24">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+          </svg>
+          <h3>Fluid Animations</h3>
+          <p>GSAP ensures perfectly timed, performant movements across the entire interface.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer-cta" id="footer-cta">
+      <h2 class="footer-text">Start your mission.</h2>
+      <div class="footer-btn-wrapper">
+        <a href="#" class="cta-button">Initiate Sequence</a>
+      </div>
+    </footer>
+  </main>
+
+  <!-- External Libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://pixijs.download/v8.5.2/pixi.min.js"></script>
+  
+  <!-- Main logic -->
+  <script src="app.js"></script>
+</body>
+</html>
