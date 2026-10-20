@@ -1,326 +1,164 @@
+const express = require("express");
+const fs = require("fs/promises");
 const path = require("path");
 const bcrypt = require("bcryptjs");
-const dotenv = require("dotenv");
-const express = require("express");
 const session = require("express-session");
-const MongoStore = require("connect-mongo");
-const mongoose = require("mongoose");
-const passport = require("passport");
-const GoogleStrategy = require("passport-google-oauth20").Strategy;
+const { detectEmotion, isImmediateRisk, immediateSafetyReply, rejectsPreviousReply, rejectionReply, askOllama } = require("./wellness");
 
-const User = require("./models/User");
-const MoodEntry = require("./models/MoodEntry");
-const pixiService = require("./services/pixiService");
-
-dotenv.config();
+require("dotenv").config();
 
 const app = express();
-
 const PORT = Number(process.env.PORT || 3000);
-const MONGODB_URI = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/pixi";
-const SESSION_SECRET = process.env.SESSION_SECRET || "pixi-dev-secret";
-const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "";
-const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET || "";
-const GOOGLE_CALLBACK_URL =
-  process.env.GOOGLE_CALLBACK_URL || `http://localhost:${PORT}/auth/google/callback`;
+const OLLAMA_URL = (process.env.OLLAMA_URL || "http://127.0.0.1:11434").replace(/\/$/, "");
+const OLLAMA_MODEL = process.env.OLLAMA_MODEL || "llama3.2:3b";
+const DATA_DIR = path.join(__dirname, "data");
+const DATA_FILE = path.join(DATA_DIR, "pixi.json");
+const SESSION_SECRET = process.env.SESSION_SECRET || "pixi-local-development-secret";
 
-function publicUser(userDoc) {
-  return {
-    id: String(userDoc._id),
-    name: userDoc.name,
-    email: userDoc.email,
-    role: userDoc.role
-  };
+app.use(express.json({ limit: "32kb" }));
+app.use(session({
+  secret: SESSION_SECRET,
+  resave: false,
+  saveUninitialized: false,
+  cookie: { httpOnly: true, sameSite: "lax", maxAge: 1000 * 60 * 60 * 24 * 7 }
+}));
+app.use(express.static(path.join(__dirname, "public")));
+
+async function readStore() {
+  try { return JSON.parse(await fs.readFile(DATA_FILE, "utf8")); }
+  catch (error) { if (error.code === "ENOENT") return { users: [], sessions: {} }; throw error; }
 }
 
-function ensureAuthenticated(req, res, next) {
-  if (!req.user) {
-    res.status(401).json({ error: "Please log in first." });
-    return;
-  }
+async function writeStore(store) {
+  await fs.mkdir(DATA_DIR, { recursive: true });
+  const temp = `${DATA_FILE}.tmp`;
+  await fs.writeFile(temp, JSON.stringify(store, null, 2));
+  await fs.rename(temp, DATA_FILE);
+}
+
+function publicUser(user) {
+  return { id: user.id, name: user.name, email: user.email };
+}
+
+function requireAuth(req, res, next) {
+  if (!req.session.user) return res.status(401).json({ error: "Please sign in to continue." });
   next();
 }
 
-function ensureAdmin(req, res, next) {
-  if (!req.user || req.user.role !== "admin") {
-    res.status(403).json({ error: "Admin access required." });
-    return;
-  }
-  next();
+function classifyMood(message) {
+  const text = message.toLowerCase();
+  const rating = text.match(/^(?:mood\s*(?:check)?\s*)?([1-9](?:\.\d+)?|10(?:\.0+)?)$/i);
+  if (rating) return { rating: Math.round(Number(rating[1])), label: "check-in" };
+  if (/(suicide|kill myself|hurt myself|self harm|end my life)/.test(text)) return { rating: 1, label: "urgent" };
+  if (/(panic|anxious|worried|overwhelmed|sad|empty|lonely|angry|stressed|don't feel good|do not feel good)/.test(text)) return { rating: 3, label: "low" };
+  if (/(happy|calm|hopeful|grateful)/.test(text)) return { rating: 7, label: "good" };
+  return { rating: null, label: "note" };
 }
 
-passport.serializeUser((user, done) => {
-  done(null, String(user._id));
-});
-
-passport.deserializeUser(async (id, done) => {
+app.get("/api/health", async (_req, res) => {
   try {
-    const user = await User.findById(id);
-    done(null, user || false);
-  } catch (error) {
-    done(error);
-  }
-});
-
-if (GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET) {
-  passport.use(
-    new GoogleStrategy(
-      {
-        clientID: GOOGLE_CLIENT_ID,
-        clientSecret: GOOGLE_CLIENT_SECRET,
-        callbackURL: GOOGLE_CALLBACK_URL
-      },
-      async (accessToken, refreshToken, profile, done) => {
-        try {
-          const email = (profile.emails?.[0]?.value || "").toLowerCase();
-          if (!email) {
-            return done(new Error("Google profile missing email"));
-          }
-
-          let user = await User.findOne({ email, role: "user" });
-          if (!user) {
-            user = await User.create({
-              name: profile.displayName || "Pixi User",
-              email,
-              role: "user",
-              provider: "google",
-              googleId: profile.id
-            });
-          } else if (!user.googleId) {
-            user.googleId = profile.id;
-            user.provider = "google";
-            await user.save();
-          }
-
-          done(null, user);
-        } catch (error) {
-          done(error);
-        }
-      }
-    )
-  );
-}
-
-app.use(express.json({ limit: "1mb" }));
-app.use(express.urlencoded({ extended: true }));
-app.use(
-  session({
-    secret: SESSION_SECRET,
-    resave: false,
-    saveUninitialized: false,
-    store: MongoStore.create({ mongoUrl: MONGODB_URI }),
-    cookie: {
-      maxAge: 1000 * 60 * 60 * 24 * 7
-    }
-  })
-);
-app.use(passport.initialize());
-app.use(passport.session());
-
-app.use("/static", express.static(path.join(__dirname, "static")));
-
-app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname, "templates", "index.html"));
-});
-
-app.get("/api/health", (req, res) => {
-  res.json({
-    status: "ok",
-    app: "Pixi",
-    auth: Boolean(req.user),
-    db: mongoose.connection.readyState === 1 ? "connected" : "connecting"
-  });
+    const response = await fetch(`${OLLAMA_URL}/api/tags`, { signal: AbortSignal.timeout(3000) });
+    res.json({ status: response.ok ? "ok" : "degraded", model: OLLAMA_MODEL, ollama: response.ok });
+  } catch { res.json({ status: "degraded", model: OLLAMA_MODEL, ollama: false }); }
 });
 
 app.get("/api/auth/session", (req, res) => {
-  res.json({
-    authenticated: Boolean(req.user),
-    user: req.user ? publicUser(req.user) : null,
-    googleEnabled: Boolean(GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET)
-  });
+  res.json({ authenticated: Boolean(req.session.user), user: req.session.user || null });
 });
 
 app.post("/api/auth/signup", async (req, res) => {
+  const name = String(req.body.name || "").trim();
+  const email = String(req.body.email || "").trim().toLowerCase();
+  const password = String(req.body.password || "");
+  if (!name || !email || password.length < 6) return res.status(400).json({ error: "Name, email, and a password of at least 6 characters are required." });
   try {
-    const name = String(req.body.name || "").trim();
-    const email = String(req.body.email || "").trim().toLowerCase();
-    const password = String(req.body.password || "");
-    const role = req.body.role === "admin" ? "admin" : "user";
-
-    if (!name || !email || !password) {
-      res.status(400).json({ error: "Name, email, and password are required." });
-      return;
-    }
-
-    if (password.length < 6) {
-      res.status(400).json({ error: "Password must be at least 6 characters." });
-      return;
-    }
-
-    const existing = await User.findOne({ email, role });
-    if (existing) {
-      res.status(409).json({ error: "An account already exists for this email and role." });
-      return;
-    }
-
-    const passwordHash = await bcrypt.hash(password, 10);
-    const user = await User.create({
-      name,
-      email,
-      role,
-      passwordHash,
-      provider: "local"
-    });
-
-    req.login(user, (error) => {
-      if (error) {
-        res.status(500).json({ error: "Could not sign in after signup." });
-        return;
-      }
-      res.status(201).json({ user: publicUser(user) });
-    });
-  } catch (error) {
-    res.status(500).json({ error: "Signup failed." });
-  }
+    const store = await readStore();
+    store.users ||= [];
+    if (store.users.some((user) => user.email === email)) return res.status(409).json({ error: "An account with that email already exists." });
+    const user = { id: crypto.randomUUID(), name, email, passwordHash: await bcrypt.hash(password, 12) };
+    store.users.push(user);
+    await writeStore(store);
+    req.session.user = publicUser(user);
+    res.status(201).json({ user: req.session.user });
+  } catch (error) { res.status(500).json({ error: "Could not create your account." }); }
 });
 
 app.post("/api/auth/login", async (req, res) => {
+  const email = String(req.body.email || "").trim().toLowerCase();
+  const password = String(req.body.password || "");
   try {
-    const email = String(req.body.email || "").trim().toLowerCase();
-    const password = String(req.body.password || "");
-    const role = req.body.role === "admin" ? "admin" : "user";
-
-    if (!email || !password) {
-      res.status(400).json({ error: "Email and password are required." });
-      return;
-    }
-
-    const user = await User.findOne({ email, role });
-    if (!user || !user.passwordHash) {
-      res.status(401).json({ error: "Invalid credentials." });
-      return;
-    }
-
-    const ok = await bcrypt.compare(password, user.passwordHash);
-    if (!ok) {
-      res.status(401).json({ error: "Invalid credentials." });
-      return;
-    }
-
-    req.login(user, (error) => {
-      if (error) {
-        res.status(500).json({ error: "Login failed." });
-        return;
-      }
-      res.json({ user: publicUser(user) });
-    });
-  } catch (error) {
-    res.status(500).json({ error: "Login failed." });
-  }
+    const store = await readStore();
+    const user = (store.users || []).find((entry) => entry.email === email);
+    if (!user || !(await bcrypt.compare(password, user.passwordHash))) return res.status(401).json({ error: "Email or password is incorrect." });
+    req.session.user = publicUser(user);
+    res.json({ user: req.session.user });
+  } catch (error) { res.status(500).json({ error: "Could not sign you in." }); }
 });
 
 app.post("/api/auth/logout", (req, res) => {
-  req.logout(() => {
-    req.session.destroy(() => {
-      res.clearCookie("connect.sid");
-      res.json({ success: true });
-    });
-  });
+  req.session.destroy(() => { res.clearCookie("connect.sid"); res.json({ ok: true }); });
 });
 
-app.get("/auth/google", (req, res, next) => {
-  if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET) {
-    res.status(400).send("Google OAuth is not configured.");
-    return;
-  }
-  next();
-}, passport.authenticate("google", { scope: ["profile", "email"] }));
-
-app.get(
-  "/auth/google/callback",
-  passport.authenticate("google", { failureRedirect: "/?auth=failed" }),
-  (req, res) => {
-    res.redirect("/?auth=google_success");
-  }
-);
-
-app.get("/api/admin/stats", ensureAuthenticated, ensureAdmin, async (req, res) => {
-  const [users, moodEntries] = await Promise.all([
-    User.countDocuments({}),
-    MoodEntry.countDocuments({})
-  ]);
-  res.json({ users, moodEntries });
-});
-
-app.post("/api/chat", ensureAuthenticated, async (req, res) => {
+app.get("/api/mood", requireAuth, async (req, res) => {
   try {
-    const message = String(req.body.message || "").trim();
-    const preferredLanguage = String(req.body.language || "auto").toLowerCase();
-    const source = String(req.body.source || "web");
+    const store = await readStore();
+    const userSession = store.sessions[req.session.user.id] || { moods: [] };
+    res.json({ moods: userSession.moods.slice(-14).reverse() });
+  } catch { res.status(500).json({ error: "Could not load mood history." }); }
+});
 
-    if (!message) {
-      res.status(400).json({ error: "Message is required." });
-      return;
+app.post("/api/chat", requireAuth, async (req, res) => {
+  const message = String(req.body.message || "").trim();
+  const source = req.body.source === "voice" ? "voice" : "text";
+  const emotionOverride = String(req.body.emotionOverride || "").trim().toLowerCase();
+  const id = req.session.user.id;
+  if (!message) return res.status(400).json({ error: "Write a message first." });
+  if (message.length > 6000) return res.status(400).json({ error: "Please keep each message under 6,000 characters." });
+
+  const started = performance.now();
+  try {
+    const store = await readStore();
+    const userSession = store.sessions[id] || { turns: [], moods: [] };
+    const mood = classifyMood(message);
+    const emotion = detectEmotion(message, emotionOverride);
+    const userTurn = { role: "user", content: message, source };
+    const previousAssistantTurn = [...userSession.turns].reverse().find((turn) => turn.role === "assistant");
+    const previousUserTurn = [...userSession.turns].reverse().find((turn) => turn.role === "user");
+    let reply;
+    let provider = "ollama";
+
+    if (isImmediateRisk(message)) {
+      reply = immediateSafetyReply();
+      provider = "safety";
+    } else if (rejectsPreviousReply(message, previousAssistantTurn?.content)) {
+      // Rejection is interaction state, not a fresh wellness request. Enforce a
+      // listening response so a model cannot recycle the declined intervention.
+      reply = rejectionReply(previousUserTurn?.content);
+      provider = "policy";
+    } else {
+      reply = await askOllama({ baseUrl: OLLAMA_URL, model: OLLAMA_MODEL, turns: [...userSession.turns.slice(-12), userTurn], emotion });
+      if (!reply) throw new Error("Ollama returned an empty response");
     }
 
-    req.user.memory = pixiService.extractMemory(message, req.user.memory || {});
-    await req.user.save();
+    userSession.turns.push(userTurn, { role: "assistant", content: reply });
+    userSession.turns = userSession.turns.slice(-24);
+    userSession.moods.push({ ...mood, message, createdAt: new Date().toISOString() });
+    userSession.moods = userSession.moods.slice(-100);
+    store.sessions[id] = userSession;
+    await writeStore(store);
 
-    const result = await pixiService.reply({
-      message,
-      preferredLanguage,
-      user: {
-        id: String(req.user._id),
-        role: req.user.role,
-        name: req.user.name,
-        memory: req.user.memory
-      }
-    });
-
-    await MoodEntry.create({
-      userId: req.user._id,
-      query: message,
-      source,
-      language: result.language,
-      emotion: result.emotion,
-      intensity: result.intensity,
-      moodScore: result.moodScore,
-      moodBucket: result.moodBucket
-    });
-
-    res.json({
-      response: result.response,
-      language: result.language,
-      action: result.action || null
-    });
+    res.json({ response: reply, mood, emotion, latencyMs: Math.round(performance.now() - started), provider });
   } catch (error) {
-    res.status(500).json({ error: "Pixi could not process this message." });
+    console.error("[Pixi] chat failed:", error.message);
+    res.status(503).json({ error: "Pixi cannot reach Ollama right now. Make sure `ollama serve` is running." });
   }
 });
 
-async function seedAdmin() {
-  const existingAdmin = await User.findOne({ email: "admin@pixi.local", role: "admin" });
-  if (existingAdmin) return;
+app.post("/api/reset", requireAuth, async (req, res) => {
+  const store = await readStore();
+  delete store.sessions[req.session.user.id];
+  await writeStore(store);
+  res.json({ ok: true });
+});
 
-  const hash = await bcrypt.hash("admin123", 10);
-  await User.create({
-    name: "Pixi Admin",
-    email: "admin@pixi.local",
-    role: "admin",
-    passwordHash: hash,
-    provider: "local"
-  });
-}
-
-mongoose
-  .connect(MONGODB_URI)
-  .then(async () => {
-    await seedAdmin();
-    app.listen(PORT, () => {
-      console.log(`Pixi server running on http://localhost:${PORT}`);
-    });
-  })
-  .catch((error) => {
-    console.error("MongoDB connection failed:", error.message);
-    process.exit(1);
-  });
+app.listen(PORT, () => console.log(`Pixi is running at http://localhost:${PORT} using ${OLLAMA_MODEL}`));
